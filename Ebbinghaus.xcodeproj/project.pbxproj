@@ -8,20 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		9477E12C3052DFA3008D6464 /* ConfettiSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 9477E12B3052DFA3008D6464 /* ConfettiSwiftUI */; };
-		94B617B5305E288900D53048 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 94B617B4305E288900D53048 /* WidgetKit.framework */; };
-		94B617B7305E288900D53048 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 94B617B6305E288900D53048 /* SwiftUI.framework */; };
-		94B617C8305E288C00D53048 /* MyWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 94B617B2305E288900D53048 /* MyWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		947C24F530BA9E0C00673200 /* Supabase.local.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = 947C24F430BA9E0C00673200 /* Supabase.local.xcconfig */; };
+		9484AEA930BA96E000C8D8C6 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 9484AEA830BA96E000C8D8C6 /* Supabase */; };
 /* End PBXBuildFile section */
-
-/* Begin PBXContainerItemProxy section */
-		94B617C6305E288C00D53048 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 948BCC7A2FFDD6BE0045DE0E /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 94B617B1305E288900D53048;
-			remoteInfo = MyWidgetExtension;
-		};
-/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		94B617C9305E288C00D53048 /* Embed Foundation Extensions */ = {
@@ -30,7 +19,6 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				94B617C8305E288C00D53048 /* MyWidgetExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -38,8 +26,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		947C24F430BA9E0C00673200 /* Supabase.local.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Supabase.local.xcconfig; sourceTree = "<group>"; };
+		9488C0B030B57775009F4748 /* Supabase.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Supabase.xcconfig; sourceTree = "<group>"; };
 		948BCC822FFDD6BE0045DE0E /* Ebbinghaus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ebbinghaus.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		94B617B2305E288900D53048 /* MyWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MyWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		94B617B4305E288900D53048 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		94B617B6305E288900D53048 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		94B617CE305E28D800D53048 /* MyWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MyWidgetExtension.entitlements; sourceTree = "<group>"; };
@@ -53,20 +42,6 @@
 			);
 			target = 948BCC812FFDD6BE0045DE0E /* Ebbinghaus */;
 		};
-		94B617CC305E288C00D53048 /* Exceptions for "MyWidget" folder in "MyWidgetExtension" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = 94B617B1305E288900D53048 /* MyWidgetExtension */;
-		};
-		94B617E9305E2DD300D53048 /* Exceptions for "Ebbinghaus" folder in "MyWidgetExtension" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Model.swift,
-			);
-			target = 94B617B1305E288900D53048 /* MyWidgetExtension */;
-		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -74,17 +49,8 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				942AF39B3061080D00E98F9B /* Exceptions for "Ebbinghaus" folder in "Ebbinghaus" target */,
-				94B617E9305E2DD300D53048 /* Exceptions for "Ebbinghaus" folder in "MyWidgetExtension" target */,
 			);
 			path = Ebbinghaus;
-			sourceTree = "<group>";
-		};
-		94B617B8305E288900D53048 /* MyWidget */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				94B617CC305E288C00D53048 /* Exceptions for "MyWidget" folder in "MyWidgetExtension" target */,
-			);
-			path = MyWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -94,16 +60,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9484AEA930BA96E000C8D8C6 /* Supabase in Frameworks */,
 				9477E12C3052DFA3008D6464 /* ConfettiSwiftUI in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		94B617AF305E288900D53048 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				94B617B7305E288900D53048 /* SwiftUI.framework in Frameworks */,
-				94B617B5305E288900D53048 /* WidgetKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -113,9 +71,10 @@
 		948BCC792FFDD6BE0045DE0E = {
 			isa = PBXGroup;
 			children = (
+				947C24F430BA9E0C00673200 /* Supabase.local.xcconfig */,
 				94B617CE305E28D800D53048 /* MyWidgetExtension.entitlements */,
+				9488C0B030B57775009F4748 /* Supabase.xcconfig */,
 				948BCC842FFDD6BE0045DE0E /* Ebbinghaus */,
-				94B617B8305E288900D53048 /* MyWidget */,
 				94B617B3305E288900D53048 /* Frameworks */,
 				948BCC832FFDD6BE0045DE0E /* Products */,
 			);
@@ -125,7 +84,6 @@
 			isa = PBXGroup;
 			children = (
 				948BCC822FFDD6BE0045DE0E /* Ebbinghaus.app */,
-				94B617B2305E288900D53048 /* MyWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -154,7 +112,6 @@
 			buildRules = (
 			);
 			dependencies = (
-				94B617C7305E288C00D53048 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				948BCC842FFDD6BE0045DE0E /* Ebbinghaus */,
@@ -162,32 +119,11 @@
 			name = Ebbinghaus;
 			packageProductDependencies = (
 				9477E12B3052DFA3008D6464 /* ConfettiSwiftUI */,
+				9484AEA830BA96E000C8D8C6 /* Supabase */,
 			);
 			productName = Ebbinghaus;
 			productReference = 948BCC822FFDD6BE0045DE0E /* Ebbinghaus.app */;
 			productType = "com.apple.product-type.application";
-		};
-		94B617B1305E288900D53048 /* MyWidgetExtension */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 94B617CD305E288C00D53048 /* Build configuration list for PBXNativeTarget "MyWidgetExtension" */;
-			buildPhases = (
-				94B617AE305E288900D53048 /* Sources */,
-				94B617AF305E288900D53048 /* Frameworks */,
-				94B617B0305E288900D53048 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				94B617B8305E288900D53048 /* MyWidget */,
-			);
-			name = MyWidgetExtension;
-			packageProductDependencies = (
-			);
-			productName = MyWidgetExtension;
-			productReference = 94B617B2305E288900D53048 /* MyWidgetExtension.appex */;
-			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -200,9 +136,6 @@
 				LastUpgradeCheck = 2660;
 				TargetAttributes = {
 					948BCC812FFDD6BE0045DE0E = {
-						CreatedOnToolsVersion = 26.6;
-					};
-					94B617B1305E288900D53048 = {
 						CreatedOnToolsVersion = 26.6;
 					};
 				};
@@ -219,6 +152,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				9477E12A3052DFA3008D6464 /* XCRemoteSwiftPackageReference "ConfettiSwiftUI" */,
+				9484AEA730BA96E000C8D8C6 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 948BCC832FFDD6BE0045DE0E /* Products */;
@@ -226,7 +160,6 @@
 			projectRoot = "";
 			targets = (
 				948BCC812FFDD6BE0045DE0E /* Ebbinghaus */,
-				94B617B1305E288900D53048 /* MyWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -236,13 +169,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		94B617B0305E288900D53048 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+				947C24F530BA9E0C00673200 /* Supabase.local.xcconfig in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -256,22 +183,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		94B617AE305E288900D53048 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
-
-/* Begin PBXTargetDependency section */
-		94B617C7305E288C00D53048 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 94B617B1305E288900D53048 /* MyWidgetExtension */;
-			targetProxy = 94B617C6305E288C00D53048 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		948BCC8B2FFDD6BF0045DE0E /* Debug */ = {
@@ -399,6 +311,7 @@
 		};
 		948BCC8E2FFDD6BF0045DE0E /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9488C0B030B57775009F4748 /* Supabase.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -425,13 +338,13 @@
 					"@executable_path/Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 18;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.TowaSakurada.Ebbinghaus;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -439,12 +352,13 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
 		948BCC8F2FFDD6BF0045DE0E /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9488C0B030B57775009F4748 /* Supabase.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -468,12 +382,12 @@
 					"@executable_path/Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 18;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.TowaSakurada.Ebbinghaus;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = YES;
+				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -481,77 +395,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
-		94B617CA305E288C00D53048 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
-				CODE_SIGN_ENTITLEMENTS = MyWidgetExtension.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = LMUVG7YFCW;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = MyWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = MyWidget;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.TowaSakurada.Ebbinghaus.MyWidget;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = YES;
-				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		94B617CB305E288C00D53048 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
-				CODE_SIGN_ENTITLEMENTS = MyWidgetExtension.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = LMUVG7YFCW;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = MyWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = MyWidget;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.TowaSakurada.Ebbinghaus.MyWidget;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SUPPORTS_MACCATALYST = YES;
-				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -576,15 +420,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		94B617CD305E288C00D53048 /* Build configuration list for PBXNativeTarget "MyWidgetExtension" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				94B617CA305E288C00D53048 /* Debug */,
-				94B617CB305E288C00D53048 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -596,6 +431,16 @@
 				minimumVersion = 3.0.0;
 			};
 		};
+		9484AEA730BA96E000C8D8C6 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = exactVersion;
+				version = "3.0.0-alpha.2";
+			};
+			traits = (
+			);
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -603,6 +448,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 9477E12A3052DFA3008D6464 /* XCRemoteSwiftPackageReference "ConfettiSwiftUI" */;
 			productName = ConfettiSwiftUI;
+		};
+		9484AEA830BA96E000C8D8C6 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9484AEA730BA96E000C8D8C6 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

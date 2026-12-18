@@ -9,31 +9,28 @@ import SwiftUI
 struct ProblemCardView: View {
     let problem: String
     let answer: String
+
     var body: some View {
-        Rectangle()
-            .fill(
-                .white
-            )
-            .frame(
-                width: 300,
-                height: 100
-            )
-            .overlay() {
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text("\(problem)")
-                            .font(.largeTitle)
-                        Text("\(answer)")
-                            .fontWeight(.medium)
-                    }
-                    Spacer()
-                }
-                .padding()
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(problem)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(answer)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-            .overlay(alignment: .trailing) {
-                Text(">")
-                    .padding()
-                    .frame(maxWidth :50, maxHeight: .infinity)
-            }
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+        .background(.white)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
     }
 }

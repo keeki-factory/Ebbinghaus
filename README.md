@@ -38,6 +38,11 @@ open Ebbinghaus.xcodeproj
 ## Requirement
 - iOS: 18.0+
 
+## Supabase Authentication
+Create `Supabase.local.xcconfig` in the repository root using `Supabase.local.xcconfig.example` as a template, then add your Supabase project URL and anon key. This local file is ignored by Git.
+
+Enable the Twitter (X) provider in Supabase Authentication and add `ebbinghaus://login-callback` to the allowed redirect URLs. The app provides email/password sign-in, email sign-up, and X sign-in.
+
 ## Tech Stack
 #### Development
 - Language: Swift

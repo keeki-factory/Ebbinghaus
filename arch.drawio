@@ -1,0 +1,67 @@
+<mxfile host="65bd71144e">
+    <diagram id="VDQeNIXey7D3sQU3nsKC" name="ページ-1">
+        <mxGraphModel dx="266" dy="219" grid="1" gridSize="5" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" value="" vertex="1">
+                    <mxGeometry height="120" width="80" x="240" y="280" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" value="" vertex="1">
+                    <mxGeometry height="120" width="200" x="400" y="280" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-4" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="iPhone" vertex="1">
+                    <mxGeometry height="30" width="60" x="250" y="400" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Server Side" vertex="1">
+                    <mxGeometry height="30" width="60" x="470" y="400" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-6" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" value="" vertex="1">
+                    <mxGeometry height="100" width="180" x="410" y="290" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-7" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Supabase" vertex="1">
+                    <mxGeometry height="20" width="60" x="410" y="370" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" value="" vertex="1">
+                    <mxGeometry height="70" width="80" x="420" y="300" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-9" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="DB" vertex="1">
+                    <mxGeometry height="70" width="70" x="510" y="300" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-10" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="" vertex="1">
+                    <mxGeometry height="100" width="60" x="250" y="290" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-12" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=10;" value="Ebbinghaus" vertex="1">
+                    <mxGeometry height="30" width="60" x="250" y="325" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-13" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=4.012269938650263;rotation=90;movable=0;resizable=0;rotatable=0;deletable=0;editable=0;locked=1;connectable=0;" value="" vertex="1">
+                    <mxGeometry height="110" width="30" x="350" y="285" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-14" edge="1" parent="1" style="endArrow=classic;html=1;entryX=0.006;entryY=0.43;entryDx=0;entryDy=0;entryPerimeter=0;" value="">
+                    <mxGeometry height="50" relative="1" width="50" as="geometry">
+                        <mxPoint x="310" y="334.95" as="sourcePoint"/>
+                        <mxPoint x="420.48" y="335.0499999999999" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-15" edge="1" parent="1" style="endArrow=none;html=1;entryX=0.006;entryY=0.43;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=classic;startFill=1;endFill=0;" value="">
+                    <mxGeometry height="50" relative="1" width="50" as="geometry">
+                        <mxPoint x="310" y="345" as="sourcePoint"/>
+                        <mxPoint x="420.48" y="345.0999999999999" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-16" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=6;" value="TLSによる通信&lt;br&gt;App Attestによるアプリの検証" vertex="1">
+                    <mxGeometry height="30" width="70" x="330" y="295" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-17" parent="1" style="sketch=0;aspect=fixed;pointerEvents=1;shadow=0;dashed=0;html=1;strokeColor=none;labelPosition=center;verticalLabelPosition=bottom;verticalAlign=top;align=center;fillColor=#00188D;shape=mxgraph.mscae.enterprise.key_permissions;labelPerimeter=1;" value="" vertex="1">
+                    <mxGeometry height="25" width="13" x="435" y="315" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-19" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;rounded=0;fontSize=6;" value="Supabase Edge Function" vertex="1">
+                    <mxGeometry height="10" width="75" x="420" y="360" as="geometry"/>
+                </mxCell>
+                <mxCell id="XRKzkOyUMKSIA3EekAFF-20" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=6;" value="API Key" vertex="1">
+                    <mxGeometry height="10" width="25" x="429" y="340" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

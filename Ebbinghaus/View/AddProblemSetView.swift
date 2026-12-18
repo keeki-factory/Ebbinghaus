@@ -5,9 +5,10 @@
 //  Created by keeki-fami on 2026/07/20.
 //
 import SwiftUI
-import SwiftData
 import ConfettiSwiftUI
 import WidgetKit
+import Auth
+@_spi(Experimental) import Supabase
 
 struct AddProblemSetView: View {
     
@@ -20,208 +21,232 @@ struct AddProblemSetView: View {
         case capture
     }
     @State private var createdAppear = false
-    @State private var setName: String = ""
-    @State private var nowPhase = ProblemSetPhase.phase1
+    @State private var nowPhase: ProblemSetPhase = ProblemSetPhase.phase1
     @Environment(\.dismiss) var dismiss
-    @Environment(\.modelContext) var modelContext
     @FocusState private var focus: Field?
     @State var problemCreatingViewModel = ProblemCreatingViewModel()
     @Binding var path: NavigationPath
-    @State private var selectedAddMethod: AddMethod = .manual
+    private let repository = SupaProblemRepository()
+    
     @State private var isAlert = false
+    @State private var isRepositoryErrorPresented = false
+    @State private var repositoryErrorMessage = ""
+    private let supaProblemRepository = SupaProblemRepository()
     let pushedDate: Date
+    @State private var isProgress = false
     
     enum Screen: Hashable {
         case complete
     }
     
-    var body: some View {
-        VStack {
-            Rectangle()
-                .fill(.clear)
-                .frame(height: 50)
-                .overlay {
-                     switch nowPhase {
-                         case .phase1 :
-                         Text(String(localized: "addProblem.step1"))
-                     case .phase2 :
-                         Text(String(localized: "addProblem.step2"))
-                     default :
-                         Text("")
-                     }
-                 }
-            Spacer()
-            Text(nowPhase == .phase2 ? String(localized: "addProblem.step2.description") : nowPhase == .phase1 ? String(localized: "addProblem.step1.creatingProblem.description") : "nil")
-                .fontWeight(.medium)
-            Spacer()
-            // 問題セット名
-             if nowPhase == .phase2 {
-                 TextField(String(localized: "addProblem.step2.textField"), text: $setName)
-                    .font(.largeTitle)
-                    .textFieldStyle(.plain)
-                    .focused($focus, equals: .setName)
-                    .fontWeight(.bold)
-                    .multilineTextAlignment(.center)
-                
-            } else if nowPhase == .phase1 {
-                ScrollView {
-                    VStack {
-                        ForEach(problemCreatingViewModel.problems) { problem in
-                            NavigationLink(destination: {
-                                ProblemCreatingView(
-                                    data: problem,
-                                    problemCreatingViewModel: $problemCreatingViewModel
-                                )
-                            }, label: {
-                                ProblemCardView(
-                                    problem: problem.problem,
-                                    answer: problem.answer
-                                )
-                                .contextMenu {
-                                    Button(String(localized: "button.delete"), role: .destructive) {
-                                        if let idx = problemCreatingViewModel.problems.firstIndex(of: problem) {
-                                            withAnimation {
-                                                problemCreatingViewModel.problems.remove(at: idx)
-                                            }
-                                        }
-                                    }
-                                }
-                            })
-                        }
-                        NavigationLink(destination: {
-                            ProblemCreatingView(problemCreatingViewModel: $problemCreatingViewModel)
-                        }, label: {
-                            Circle()
-                                .fill(.white)
-                                .frame(width: 60, height: 60)
-                                .shadow(
-                                    color: .black.opacity(0.25),
-                                    radius: 10,
-                                    x: 0,
-                                    y: 0
-                                )
-                                .overlay {
-                                    Text("+")
-                                        .font(.system(size: 28, weight: .medium))
-                                }
-                                .padding()
-                        })
-                    }
-                    .frame(
-                        maxWidth: .infinity,
-                        maxHeight: .infinity
+    func buttonhandle() {
+        if nowPhase == .phase1 {
+            if problemCreatingViewModel.supaProblems.isEmpty {
+                isAlert = true
+            } else {
+                nowPhase = .phase2
+            }
+        } else if nowPhase == .phase2 {
+            guard focus == nil else {
+                focus = nil
+                return
+            }
+
+            Task {
+                isProgress = true
+                defer { isProgress = false }
+                do {
+                    let problemSet = SupaProblemSet(
+                        id: problemCreatingViewModel.problemSetId,
+                        user_id: try repository.authenticatedUserID(),
+                        name: problemCreatingViewModel.problemSetName.trimmingCharacters(in: .whitespacesAndNewlines),
+                        phase: 0,
+                        correctRate: 0,
+                        next: Date(),
+                        shared_id: nil,
+                        visibility: "private"
                     )
+
+                    try await supaProblemRepository.addProblems(
+                        problemSet: problemSet,
+                        problems: problemCreatingViewModel.supaProblems
+                    )
+                    path.append(Screen.complete)
+                } catch {
+                    repositoryErrorMessage = error.localizedDescription
+                    isRepositoryErrorPresented = true
                 }
             }
-            
-            Spacer()
-            
-            Button(action: {
+        }
+    }
+    
+    var body: some View {
+        ZStack {
+            VStack(spacing: 0) {
                 if nowPhase == .phase1 {
-                    if problemCreatingViewModel.problems.isEmpty {
-                        isAlert = true
-                    } else {
-                        nowPhase = .phase2
-                    }
-                } else if nowPhase == .phase2 {
-                    if focus != nil {
-                        withAnimation {
-                            focus = nil
+                    Text("問題の追加をしてください")
+                        .font(.headline)
+                        .padding(.top, 28)
+                        .padding(.bottom, 16)
+
+                    ScrollView {
+                        LazyVStack(spacing: 14) {
+                            ForEach(problemCreatingViewModel.supaProblems) { supaProblem in
+                                NavigationLink {
+                                    ProblemCreatingView(
+                                        data: supaProblem,
+                                        problemCreatingViewModel: $problemCreatingViewModel
+                                    )
+                                } label: {
+                                    ProblemCardView(
+                                        problem: supaProblem.problem,
+                                        answer: problemTypeLabel(supaProblem.problemType)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+
+                            NavigationLink {
+                                ProblemCreatingView(problemCreatingViewModel: $problemCreatingViewModel)
+                            } label: {
+                                Image(systemName: "plus")
+                                    .font(.title)
+                                    .foregroundStyle(.white)
+                                    .frame(width: 78, height: 78)
+                                    .background(Color.blue)
+                                    .clipShape(Circle())
+                                    .shadow(color: .blue.opacity(0.4), radius: 10)
+                                    .padding(.vertical, 16)
+                            }
+                            .accessibilityLabel("問題を追加")
                         }
-                    } else {
-                        let problemset = ProblemSet(setName: setName, problem: problemCreatingViewModel.problems, notifyDate: pushedDate.timeIntervalSince1970 + 60*60*24-10, status: .phase1)
-                        
-                        modelContext.insert(problemset)
-                        problemset.problem!.forEach {
-                            $0.problemSet = problemset
-                        }
-                        
-                        path.append(Screen.complete)
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity)
                     }
                 } else {
-                    dismiss()
+                    Spacer()
+                    Text("問題集の名前を追加してください")
+                        .font(.title3)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
+                    Spacer()
+                    TextField("名前を入力", text: $problemCreatingViewModel.problemSetName)
+                        .font(.title2)
+                        .textFieldStyle(.plain)
+                        .focused($focus, equals: .setName)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 30)
+                    Spacer()
+                    Spacer()
                 }
-                
-            }, label: {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill((focus == nil) && !setName.isEmpty && nowPhase == .phase2  ? .blue : .white)
-                    .shadow(color: .black.opacity(0.25), radius: 5)
-                    .frame(maxWidth: 350,  maxHeight: 50)
-                    .padding()
-                    .overlay() {
-                         Text(focus == nil ? String(localized: "button.add") : String(localized: "button.determine"))
-                             .fontWeight(.medium)
-                             .foregroundStyle((focus == nil) && !setName.isEmpty && nowPhase == .phase2 ? .white : .black)
-                      }
-            })
-        }
-        .background(
-            Color.blue.opacity(0.1)
-            .ignoresSafeArea()
-        )
-         .navigationDestination(for: Screen.self, destination: {_ in
-             VStack {
-                 Spacer()
-                 MiniCardView(
-                     setName: setName
-                 )
-                 .padding(20)
-                 Text(String(localized: "addProblem.added.congratulaltion"))
-                     .padding(5)
-                 Text(String(localized: "addProblem.added.description"))
-                     .foregroundStyle(Color(red: 157/255, green: 157/255, blue: 157/255))
-                     .padding(5)
-                 Spacer()
-                 Button(String(localized: "button.toHome")) {
-                     let len = path.count
-                     path.removeLast(len)
-                 }
-                .padding(30)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(
-                Color.blue.opacity(0.1)
-                .ignoresSafeArea()
-            )
-            .fontWeight(.medium)
-            .navigationBarBackButtonHidden(true)
-            .confettiCannon(trigger: $createdAppear)
-            .onAppear() {
-                createdAppear = true
-                WidgetCenter.shared.reloadAllTimelines()
-                
-                // 通知の追加
-                let notificationContent = UNMutableNotificationContent()
-                notificationContent.title = "Ebbinghaus"
-                print("\(setName) | 1回目の復習をしましょう！")
-                notificationContent.body = "\(setName) | 1回目の復習をしましょう！"
-                let time = generateTrigger(phase: .phase1)
-                print("\(time)秒後")
-                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: time, repeats: false)
-                let request = UNNotificationRequest(identifier: UUID().uuidString, content: notificationContent, trigger: trigger)
-                UNUserNotificationCenter.current().add(request) {error in
-                    if let error = error {
-                        print("error is occured: \(error.localizedDescription)")
-                    }
+
+                Button(action: buttonhandle) {
+                    Text(nowPhase == .phase1 ? "次へ" : "この名前で登録")
+                        .font(.title3.weight(.medium))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(isCurrentStepValid ? Color.indigo : Color.gray.opacity(0.45))
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .shadow(color: isCurrentStepValid ? .indigo.opacity(0.45) : .clear, radius: 8)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 12)
                 }
-                
+                .disabled(!isCurrentStepValid || isProgress)
             }
-            
-        })
-        .contentShape(Rectangle())
-        .onTapGesture {
-            focus = nil
+            .background(Color.blue.opacity(0.1).ignoresSafeArea())
+            .navigationDestination(for: Screen.self) { _ in
+                completionView
+            }
+            .contentShape(Rectangle())
+            .onTapGesture {
+                focus = nil
+            }
+            .onChange(of: nowPhase) { _, phase in
+                if phase == .phase2 {
+                    focus = .setName
+                }
+            }
+            .alert(String(localized: "addProblem.step1.error.title"), isPresented: $isAlert) {
+                Button("OK") {}
+            } message: {
+                Text(String(localized: "addProblem.step1.error.descriptionSetEmpty"))
+            }
+            .alert("保存できませんでした", isPresented: $isRepositoryErrorPresented) {
+                Button("OK") {}
+            } message: {
+                Text(repositoryErrorMessage)
+            }
+
+            if isProgress {
+                Rectangle()
+                    .fill(.black.opacity(0.5))
+                    .ignoresSafeArea()
+                ProgressView()
+            }
         }
         .onAppear {
-            focus = .setName
+            if nowPhase == .phase2 {
+                focus = .setName
+            }
         }
-        .alert(String(localized: "addProblem.step1.error.title"), isPresented: $isAlert, actions: {
-            Button("OK") {}
-        }, message: {
-            Text(String(localized: "addProblem.step1.error.descriptionSetEmpty"))
-        })
-        
     }
+
+    private var isCurrentStepValid: Bool {
+        if nowPhase == .phase1 {
+            return !problemCreatingViewModel.supaProblems.isEmpty
+        }
+        return !problemCreatingViewModel.problemSetName
+            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var completionView: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            MiniCardView(setName: problemCreatingViewModel.problemSetName)
+                .padding(20)
+            Text(String(localized: "addProblem.added.congratulaltion"))
+                .font(.largeTitle.bold())
+                .padding(.top, 28)
+            Text("問題が追加されました\n5回に渡る復習で確実に覚えましょう！")
+                .multilineTextAlignment(.center)
+                .padding(.horizontal)
+            Spacer()
+            Button(String(localized: "button.toHome")) {
+                path = NavigationPath()
+            }
+            .font(.title3)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Color.indigo)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .shadow(color: .indigo.opacity(0.45), radius: 8)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 12)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.blue.opacity(0.1).ignoresSafeArea())
+        .fontWeight(.medium)
+        .navigationBarBackButtonHidden(true)
+        .confettiCannon(trigger: $createdAppear)
+        .onAppear {
+            createdAppear = true
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+    }
+
+    private func problemTypeLabel(_ type: String) -> String {
+        switch type {
+        case ProblemTypes.short.rawValue:
+            "一問一答"
+        case ProblemTypes.essay.rawValue:
+            "記述問題"
+        case ProblemTypes.multi.rawValue:
+            "選択問題"
+        default:
+            "問題"
+        }
+    }
+
 }
 
 #Preview {

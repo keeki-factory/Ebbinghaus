@@ -7,54 +7,87 @@
 
 import SwiftUI
 
+struct DemoCardView: View {
+    let setName: String
+    var body: some View {
+        Text(setName)
+    }
+}
+
 struct CardView: View {
     let setName: String
-    let rest: TimeInterval
-    let phase: Phase
-    let viewType: OtherViewType
-    let date = Date()
+    let nextDate: Date
+    let viewType: ProblemSetType
+    let phase: Int
+//    let rest: TimeInterval
+//    let phase: Phase
+//    let viewType: OtherViewType
+//    let date = Date()
     var cardColor: CardColor {
         return getCardColorSet(viewType: viewType)
     }
     
-    enum CardState {
-        case beforeNotification
-        case inNotification
-        case expired
+    func getCardColorSet(viewType: ProblemSetType) -> CardColor {
+        if viewType == .overdue {
+            return CardColor(
+                light: Color(red: 214/255, green: 58/255, blue: 84/255),
+                dark: Color(red: 112/255, green: 30/255, blue: 44/255)
+            )
+        } else {
+            return CardColor(
+                light: Color(red: 58/255, green: 118/255, blue: 214/255),
+                dark: Color(red: 38/255, green: 62/255, blue: 112/255)
+            )
+        }
+    }
+    var formatter = DateFormatter()
+    
+    init(setName: String, nextDate: Date, viewType: ProblemSetType, phase: Int) {
+        formatter.dateFormat = "YYYY/MM/dd"
+        self.setName = setName
+        self.nextDate = nextDate
+        self.viewType = viewType
+        self.phase = phase
     }
     
-    var state: CardState {
-        if rest-date.timeIntervalSince1970 >= 0 {
-            return .beforeNotification
-        } else if rest-date.timeIntervalSince1970 > -1*60*60*24.0 {
-            return .inNotification
-        } else {
-            return .expired
-        }
-    }
-    var restday: Int {
-        let time = rest - date.timeIntervalSince1970
-        if state == .beforeNotification {
-            return Int((rest - date.timeIntervalSince1970)/(60*60*24))
-        } else if state == .inNotification {
-            return 0
-        } else {
-            return Int((date.timeIntervalSince1970 - rest)/(60*60*24))
-        }
-    }
-    var resthour: Int {
-        let time = rest - date.timeIntervalSince1970
-        if state == .beforeNotification {
-            let resth = Int(rest - date.timeIntervalSince1970)%(60*60*24)
-            return Int(resth/(60*60))
-        } else if state == .beforeNotification {
-            let resth = Int(date.timeIntervalSince1970 - rest)%(60*60*24)
-            return Int(resth/(60*60))
-        } else {
-            let resth = Int(date.timeIntervalSince1970 - rest)%(60*60*24)
-            return Int(resth/(60*60))
-        }
-    }
+//    enum CardState {
+//        case beforeNotification
+//        case inNotification
+//        case expired
+//    }
+    
+//    var state: CardState {
+//        if rest-date.timeIntervalSince1970 >= 0 {
+//            return .beforeNotification
+//        } else if rest-date.timeIntervalSince1970 > -1*60*60*24.0 {
+//            return .inNotification
+//        } else {
+//            return .expired
+//        }
+//    }
+//    var restday: Int {
+//        let time = rest - date.timeIntervalSince1970
+//        if state == .beforeNotification {
+//            return Int((rest - date.timeIntervalSince1970)/(60*60*24))
+//        } else if state == .inNotification {
+//            return 0
+//        } else {
+//            return Int((date.timeIntervalSince1970 - rest)/(60*60*24))
+//        }
+//    }
+//    var resthour: Int {
+//        let time = rest - date.timeIntervalSince1970
+//        if state == .beforeNotification {
+//            let resth = Int(rest - date.timeIntervalSince1970)%(60*60*24)
+//            return Int(resth/(60*60))
+//        } else if state == .inNotification {
+//            let resth = Int(time + 86400)%(60*60*24)
+//            return Int(resth/(60*60))
+//        } else {
+//            let resth = Int(date.timeIntervalSince1970 - rest)%(60*60*24)
+//            return Int(resth/(60*60))
+//        }
+//    }
     
     var body: some View {
         RoundedRectangle(cornerRadius: 20)
@@ -72,6 +105,7 @@ struct CardView: View {
             .shadow(color: .black.opacity(0.25), radius: 5)
             .overlay() {
                 VStack {
+                    
                     HStack {
                         Text("\(setName)")
                             .foregroundStyle(.white)
@@ -80,39 +114,42 @@ struct CardView: View {
                             .padding([.top])
                         Spacer()
                     }
+                    
                     Spacer()
                     HStack {
-                        if state == .expired {
-                            Text(String(
-                                format: String(localized: "card.timeFormat.expired"),
-                                restday, resthour)
-                            )
-                                .foregroundStyle(.white)
-                        } else if state == .beforeNotification {
-                            Text(String(
-                                format: String(localized: "card.timeFormat.beforeNotification"),
-                                restday, resthour)
-                            )
-                                .foregroundStyle(.white)
-                        } else {
-                            Text(String(
-                                format: String(localized: "card.timeFormat.inNotification"),
-                                resthour)
-                            )
+                        Text("next: \(formatter.string(from: nextDate))")
                             .foregroundStyle(.white)
-                        }
+//                        if state == .expired {
+//                            Text(String(
+//                                format: String(localized: "card.timeFormat.expired"),
+//                                restday, resthour)
+//                            )
+//                                .foregroundStyle(.white)
+//                        } else if state == .beforeNotification {
+//                            Text(String(
+//                                format: String(localized: "card.timeFormat.beforeNotification"),
+//                                restday, resthour)
+//                            )
+//                                .foregroundStyle(.white)
+//                        } else {
+//                            Text(String(
+//                                format: String(localized: "card.timeFormat.inNotification"),
+//                                resthour)
+//                            )
+//                            .foregroundStyle(.white)
+//                        }
 
                         Spacer()
                         HStack {
-                            ForEach(1..<6) { i in
-                                if i < phase.rawValue {
+                            ForEach(0..<5) { i in
+                                if i < phase {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundStyle(.green)
                                         .frame(width: 10, height: 10)
                                         .padding([.leading], 2)
                                 } else {
                                     Circle()
-                                        .fill(phase.rawValue >= i ? (phase.rawValue == i ? .yellow : .green) : .gray)
+                                        .fill(phase >= i ? (phase == i ? .yellow : .green) : .gray)
                                         .frame(width: 10, height: 10)
                                 }
                             }
@@ -123,20 +160,7 @@ struct CardView: View {
                 .padding(20)
             }
     }
-    
-    func getCardColorSet(viewType: OtherViewType) -> CardColor {
-        if viewType == .willDo {
-            return CardColor(
-                light: Color(red: 58/255, green: 118/255, blue: 214/255),
-                dark: Color(red: 38/255, green: 62/255, blue: 112/255)
-            )
-        } else {
-            return CardColor(
-                light: Color(red: 214/255, green: 58/255, blue: 84/255),
-                dark: Color(red: 112/255, green: 30/255, blue: 44/255)
-            )
-        }
-    }
+
 }
 
 struct MiniCardView: View {
@@ -225,10 +249,10 @@ struct HaveToSolveCardView: View {
 
 #Preview {
     ScrollView {
-        CardView(setName: "aaa", rest: 2600000.0, phase: .phase3, viewType: .willDo)
-            .padding()
-        CardView(setName: "aaa", rest: 2600000.0, phase: .phase3, viewType: .haveToDo)
-            .padding()
+//        CardView(setName: "aaa", rest: 2600000.0, phase: .phase3, viewType: .willDo)
+//            .padding()
+//        CardView(setName: "aaa", rest: 2600000.0, phase: .phase3, viewType: .haveToDo)
+//            .padding()
         MiniCardView(setName: "aaa")
             .padding()
         CardStackingView()

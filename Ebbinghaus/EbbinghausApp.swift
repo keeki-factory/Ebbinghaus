@@ -6,31 +6,33 @@
 //
 
 import SwiftUI
-import SwiftData
 
 @main
 struct EbbinghausApp: App {
     
     @UIApplicationDelegateAdaptor(MyAppleDelegate.self) var appleDelegate: MyAppleDelegate
     @State var isOnboarding = false
+    @State private var pendingAuthURL: URL?
     
     var body: some Scene {
         WindowGroup {
-            if !isOnboarding {
-                OnboardingView()
-                    .task {
-                        do {
-                            try await Task.sleep(nanoseconds: 750000000)
-                        } catch {
-                            print("error: \(error)")
+            Group {
+                if !isOnboarding {
+                    OnboardingView()
+                        .task {
+                            do {
+                                try await Task.sleep(nanoseconds: 750000000)
+                            } catch {
+                                print("error: \(error)")
+                            }
+                            isOnboarding = true
                         }
-                        isOnboarding = true
-                    }
-            } else {
-                ContentView()
+                } else {
+                    AuthenticatedRootView(pendingAuthURL: $pendingAuthURL)
+                }
             }
+            .onOpenURL { pendingAuthURL = $0 }
         }
-        .modelContainer(for: [ProblemData.self, ProblemSet.self])
     }
 }
 
@@ -51,9 +53,11 @@ struct OnboardingView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     OnboardingView()
 }
+#endif
 
 class MyAppleDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, willFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
