@@ -6,7 +6,6 @@
 import SwiftUI
 import Charts
 import UIKit
-import UserNotifications
 
 private enum ResultAlert: Identifiable {
     case shareHelp
@@ -34,11 +33,12 @@ struct ResultView: View {
     @State private var didRevealDetails = false
     @State private var chartProgress = 0.0
     @State private var accuracyHistory: [CorrectRateRecord] = []
+    @State private var submitResponse: SubmitResultResponse?
 
     private let repository = SupaProblemRepository()
 
     private var nextDateText: String? {
-        guard let next = resultViewData.next else { return nil }
+        guard let next = submitResponse?.problemSet?.next else { return nil }
         let formatter = DateFormatter()
         formatter.dateFormat = String(localized: "result.feedback4.dateFormatter")
         return formatter.string(from: next)
@@ -136,7 +136,11 @@ struct ResultView: View {
             }
             .padding(.top, 36)
 
-            if let nextDateText {
+            if submitResponse == nil {
+                Text(" ")
+                    .font(.system(size: 16, weight: .regular, design: .serif))
+                    .padding(.top, 14)
+            } else if let nextDateText {
                 Text("Next : \(nextDateText)")
                     .font(.system(size: 16, weight: .regular, design: .serif))
                     .foregroundStyle(.secondary)
@@ -403,16 +407,14 @@ struct ResultView: View {
         defer { isSending = false }
 
         do {
-            let history = try await repository.sendResult(
+            let response = try await repository.submitResult(
                 problemSet: resultViewData.problemSet,
-                problem: resultViewData.problems,
-                reviewCount: resultViewData.reviewCount
+                results: resultViewData.results,
+                countsAsReview: resultViewData.countsAsReview
             )
-            accuracyHistory = history
+            submitResponse = response
+            accuracyHistory = response.history
             didSendResult = true
-            if resultViewData.shouldScheduleNextReview {
-                scheduleNextReview()
-            }
             if didRevealDetails {
                 withAnimation(.easeOut(duration: 0.8)) {
                     chartProgress = 1
@@ -435,28 +437,6 @@ struct ResultView: View {
             didRevealDetails = true
             if didSendResult {
                 chartProgress = 1
-            }
-        }
-    }
-
-    private func scheduleNextReview() {
-        guard let next = resultViewData.next else { return }
-        let interval = next.timeIntervalSinceNow
-        guard interval > 0 else { return }
-
-        let content = UNMutableNotificationContent()
-        content.title = "Ebbinghaus"
-        content.body = "\(resultViewData.problemSet.name) | 復習をしましょう！"
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
-        let request = UNNotificationRequest(
-            identifier: UUID().uuidString,
-            content: content,
-            trigger: trigger
-        )
-
-        UNUserNotificationCenter.current().add(request) { error in
-            if let error {
-                print("Notification scheduling failed: \(error.localizedDescription)")
             }
         }
     }

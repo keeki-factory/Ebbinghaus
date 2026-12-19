@@ -1,3 +1,8 @@
 Test.md
 Supabase.local.xcconfig
 api.swift
+
+# APNs auth keys and Edge Function secrets must never be committed
+*.p8
+supabase/functions/.env
+supabase/.temp/

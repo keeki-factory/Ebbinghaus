@@ -1,2 +1,10 @@
 [functions.passkey]
 verify_jwt = false
+
+# The function validates the access token itself (auth.getUser) and also requires App Attest.
+[functions.api]
+verify_jwt = false
+
+# Called by pg_cron; authenticated with the x-cron-secret header.
+[functions.push-review]
+verify_jwt = false

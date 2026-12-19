@@ -4,6 +4,9 @@
 //
 //  Created by keeki-fami on 2026/11/25
 //
+//  All reads and writes go through the `api` Edge Function (see APIClient).
+//  The review schedule (phase / next) is decided on the server.
+//
 
 import Foundation
 import Supabase
@@ -41,10 +44,19 @@ struct CorrectRateRecord: Identifiable, Codable, Hashable {
     }
 }
 
-private struct SupaAnswerPayload: Codable {
-    var answer: String
-    var keyword: [String]
-    var problemType: Int
+/// Whether one problem was answered correctly in a session.
+struct ProblemResult: Codable, Hashable {
+    let problemId: UUID
+    let correct: Bool
+}
+
+struct SubmitResultResponse: Decodable, Hashable {
+    /// nil when the set finished its last review and was deleted.
+    let problemSet: SupaProblemSet?
+    let completed: Bool
+    let countedAsReview: Bool
+    let reviewCount: Int
+    let history: [CorrectRateRecord]
 }
 
 enum ProblemSetType: String {
@@ -100,232 +112,112 @@ enum ProblemsRepositoryError: LocalizedError {
 protocol ProblemsRepository {
     func fetchProblemSet(type: ProblemSetType) async throws -> [SupaProblemSet]
     func fetch(problem_set_id: UUID) async throws -> [SupaProblem]
-    func addProblems(problemSet: SupaProblemSet, problem: SupaProblem) async throws
-    func addProblems(problemSet: SupaProblemSet, problems: [SupaProblem]) async throws
-    func sendResult(
-        problemSet: SupaProblemSet,
-        problem: [SupaProblem],
-        reviewCount: Int
-    ) async throws -> [CorrectRateRecord]
-    func updateProblems(problemSet: SupaProblemSet, problem: [SupaProblem]) async throws
+    func createProblemSet(name: String, problems: [SupaProblem]) async throws -> SupaProblemSet
+    func updateProblemSet(_ problemSet: SupaProblemSet, name: String, problems: [SupaProblem]) async throws -> SupaProblemSet
     func deleteProblemSet(problemSet: SupaProblemSet) async throws
+    func submitResult(
+        problemSet: SupaProblemSet,
+        results: [ProblemResult],
+        countsAsReview: Bool
+    ) async throws -> SubmitResultResponse
+    func registerDeviceToken(_ token: String, environment: String) async throws
+    func unregisterDeviceToken(_ token: String) async throws
 }
 
 final class SupaProblemRepository: ProblemsRepository {
+    private struct ProblemInput: Encodable {
+        let id: UUID
+        let problem: String
+        let answer: Data
+        let problemType: String
+
+        init(_ problem: SupaProblem) {
+            id = problem.id
+            self.problem = problem.problem
+            answer = problem.answer
+            problemType = problem.problemType
+        }
+    }
+
+    private struct ProblemSetsResponse: Decodable { let problemSets: [SupaProblemSet] }
+    private struct ProblemsResponse: Decodable { let problems: [SupaProblem] }
+    private struct ProblemSetResponse: Decodable { let problemSet: SupaProblemSet }
+    private struct OKResponse: Decodable { let ok: Bool }
+
+    private let api = APIClient.shared
+
     func fetchProblemSet(type: ProblemSetType) async throws -> [SupaProblemSet] {
-        let client = try configuredClient()
-        let userID = try authenticatedUserID(using: client)
-        let now = Date()
-        let overdue = now.addingTimeInterval(24 * 60 * 60)
-//        let formatter = ISO8601DateFormatter()
-//        let nowValue = formatter.string(from: now)
-//        let overdueValue = formatter.string(from: overdueBoundary)
-
-        let query = client
-            .from("ProblemSet")
-            .select()
-            .eq("user_id", value: userID.uuidString)
-            .lt("phase", value: 6)
-
-        let problemSets: [SupaProblemSet]
-        switch type {
-        case .today:
-            problemSets = try await query
-                .lte("next", value: overdue)
-                .gte("next", value: now)
-                .execute()
-                .value
-        case .overdue:
-            problemSets = try await query
-                .lt("next", value: now)
-                .execute()
-                .value
-        case .upcoming:
-//            let calendar = Calendar.current
-//            let startOfToday = calendar.startOfDay(for: now)
-//            guard let startOfTomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday) else {
-//                throw ProblemsRepositoryError.dateRangeUnavailable
-//            }
-            problemSets = try await query
-                .gt("next", value: overdue)
-                .execute()
-                .value
-        }
-
-        guard problemSets.allSatisfy({ $0.user_id == userID }) else {
-            throw ProblemsRepositoryError.notAuthorized
-        }
-        return problemSets
+        let response: ProblemSetsResponse = try await api.call(
+            "problemSets.list",
+            payload: ["type": type.rawValue]
+        )
+        return response.problemSets
     }
 
     func fetch(problem_set_id: UUID) async throws -> [SupaProblem] {
-        let client = try configuredClient()
-        let userID = try authenticatedUserID(using: client)
-
-        let problemSets: [SupaProblemSet] = try await client
-            .from("ProblemSet")
-            .select()
-            .eq("id", value: problem_set_id.uuidString)
-            .eq("user_id", value: userID.uuidString)
-            .execute()
-            .value
-        guard problemSets.contains(where: { $0.id == problem_set_id && $0.user_id == userID }) else {
-            throw ProblemsRepositoryError.notAuthorized
-        }
-
-        let problems: [SupaProblem] = try await client
-            .from("Problem")
-            .select()
-            .eq("problem_set_id", value: problem_set_id.uuidString)
-            .execute()
-            .value
-        guard problems.allSatisfy({ $0.problem_set_id == problem_set_id }) else {
-            throw ProblemsRepositoryError.notAuthorized
-        }
-        return problems
-    }
-
-    func addProblems(problemSet: SupaProblemSet, problem: SupaProblem) async throws {
-        try await addProblems(problemSet: problemSet, problems: [problem])
-    }
-
-    func addProblems(problemSet: SupaProblemSet, problems: [SupaProblem]) async throws {
-        let client = try configuredClient()
-        let userID = try authenticatedUserID(using: client)
-        guard problemSet.user_id == userID else {
-            throw ProblemsRepositoryError.notAuthorized
-        }
-        try problems.forEach {
-            guard $0.problem_set_id == problemSet.id else {
-                throw ProblemsRepositoryError.problemDoesNotBelongToSet($0.id)
-            }
-        }
-
-        try await client
-            .from("ProblemSet")
-            .insert(problemSet)
-            .execute()
-
-        
-        for problem in problems {
-            try await client
-                .from("Problem")
-                .insert(problem)
-                .execute()
-        }
-//        if !problem.isEmpty {
-//            problem.forEach {
-//               
-//            }
-//        }
-    }
-
-    func sendResult(
-        problemSet: SupaProblemSet,
-        problem: [SupaProblem],
-        reviewCount: Int
-    ) async throws -> [CorrectRateRecord] {
-        try await update(problemSet: problemSet, problems: problem)
-
-        let client = try configuredClient()
-        let userID = try authenticatedUserID(using: client)
-        guard problemSet.user_id == userID else {
-            throw ProblemsRepositoryError.notAuthorized
-        }
-
-        let result = CorrectRateRecord(
-            count: reviewCount,
-            user_id: userID,
-            problem_set_id: problemSet.id,
-            rate: problemSet.correctRate
+        let response: ProblemsResponse = try await api.call(
+            "problems.list",
+            payload: ["problemSetId": problem_set_id.uuidString]
         )
-        try await client
-            .from("correctRate")
-            .upsert(result, onConflict: "count,user_id,problem_set_id")
-            .execute()
-
-        let history: [CorrectRateRecord] = try await client
-            .from("correctRate")
-            .select()
-            .eq("user_id", value: userID.uuidString)
-            .eq("problem_set_id", value: problemSet.id.uuidString)
-            .order("count", ascending: true)
-            .execute()
-            .value
-
-        guard history.contains(where: { $0.id == result.id }) else {
-            throw ProblemsRepositoryError.correctRateNotFound(reviewCount)
-        }
-        return history
+        return response.problems
     }
 
-    func updateProblems(problemSet: SupaProblemSet, problem: [SupaProblem]) async throws {
-        try await update(problemSet: problemSet, problems: problem)
+    func createProblemSet(name: String, problems: [SupaProblem]) async throws -> SupaProblemSet {
+        struct Payload: Encodable { let name: String; let problems: [ProblemInput] }
+        let response: ProblemSetResponse = try await api.call(
+            "problemSets.create",
+            payload: Payload(name: name, problems: problems.map(ProblemInput.init))
+        )
+        return response.problemSet
+    }
+
+    func updateProblemSet(
+        _ problemSet: SupaProblemSet,
+        name: String,
+        problems: [SupaProblem]
+    ) async throws -> SupaProblemSet {
+        struct Payload: Encodable { let problemSetId: UUID; let name: String; let problems: [ProblemInput] }
+        let response: ProblemSetResponse = try await api.call(
+            "problemSets.update",
+            payload: Payload(problemSetId: problemSet.id, name: name, problems: problems.map(ProblemInput.init))
+        )
+        return response.problemSet
     }
 
     func deleteProblemSet(problemSet: SupaProblemSet) async throws {
-        let client = try configuredClient()
-        let userID = try authenticatedUserID(using: client)
-        guard problemSet.user_id == userID else {
-            throw ProblemsRepositoryError.notAuthorized
-        }
+        let _: OKResponse = try await api.call(
+            "problemSets.delete",
+            payload: ["problemSetId": problemSet.id.uuidString]
+        )
+    }
 
-        try await client
-            .rpc("delete_problem_set", params: ["_problem_set_id": problemSet.id.uuidString])
-            .execute()
+    func submitResult(
+        problemSet: SupaProblemSet,
+        results: [ProblemResult],
+        countsAsReview: Bool
+    ) async throws -> SubmitResultResponse {
+        struct Payload: Encodable { let problemSetId: UUID; let results: [ProblemResult]; let countsAsReview: Bool }
+        return try await api.call(
+            "results.submit",
+            payload: Payload(problemSetId: problemSet.id, results: results, countsAsReview: countsAsReview)
+        )
+    }
+
+    func registerDeviceToken(_ token: String, environment: String) async throws {
+        let _: OKResponse = try await api.call(
+            "deviceTokens.register",
+            payload: ["token": token, "environment": environment]
+        )
+    }
+
+    func unregisterDeviceToken(_ token: String) async throws {
+        let _: OKResponse = try await api.call("deviceTokens.unregister", payload: ["token": token])
     }
 
     func authenticatedUserID() throws -> UUID {
-        try authenticatedUserID(using: configuredClient())
-    }
-
-    private func update(problemSet: SupaProblemSet, problems: [SupaProblem]) async throws {
-        let client = try configuredClient()
-        let userID = try authenticatedUserID(using: client)
-        guard problemSet.user_id == userID else {
-            throw ProblemsRepositoryError.notAuthorized
-        }
-        try problems.forEach {
-            guard $0.problem_set_id == problemSet.id else {
-                throw ProblemsRepositoryError.problemDoesNotBelongToSet($0.id)
-            }
-        }
-
-        let updatedSets: [SupaProblemSet] = try await client
-            .from("ProblemSet")
-            .update(problemSet)
-            .eq("id", value: problemSet.id.uuidString)
-            .eq("user_id", value: userID.uuidString)
-            .select()
-            .execute()
-            .value
-        guard !updatedSets.isEmpty else {
-            throw ProblemsRepositoryError.problemSetNotFound
-        }
-
-        for item in problems {
-            let updatedProblems: [SupaProblem] = try await client
-                .from("Problem")
-                .update(item)
-                .eq("id", value: item.id.uuidString)
-                .eq("problem_set_id", value: problemSet.id.uuidString)
-                .select()
-                .execute()
-                .value
-            guard !updatedProblems.isEmpty else {
-                throw ProblemsRepositoryError.problemNotFound(item.id)
-            }
-        }
-    }
-
-    private func configuredClient() throws -> SupabaseClient {
         guard let client = SupabaseConfiguration.client else {
             throw ProblemsRepositoryError.supabaseNotConfigured
         }
-        return client
-    }
-
-    private func authenticatedUserID(using client: SupabaseClient) throws -> UUID {
         guard let session = client.auth.currentSession else {
             throw ProblemsRepositoryError.notAuthenticated
         }

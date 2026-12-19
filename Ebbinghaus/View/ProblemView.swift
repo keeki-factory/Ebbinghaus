@@ -6,77 +6,12 @@
 //
 import SwiftUI
 import UIKit
-import UserNotifications
 
-private struct ShortAnswerData: Decodable {
-    let answer: String
-    let description: String
-    let isAutoJudgement: Bool?
-}
-
-private struct MultiAnswerData: Decodable {
-    let answer: [String]
-    let correct_idx: [Int]
-    let isMultipleAnswers: Bool
-    let description: String
-}
-
-private struct EssayAnswerData: Decodable {
-    let answer: [String]
-    let description: String
-    let isAutoJudgement: Bool?
-}
-
-private struct AnswerEnvelope<Payload: Decodable>: Decodable {
-    let type: String
-    let data: Payload
-}
-
-private enum DecodedProblemAnswer {
-    case short(ShortAnswerData)
-    case multi(MultiAnswerData)
-    case essay(EssayAnswerData)
-
-    var explanation: String {
-        switch self {
-        case .short(let data):
-            data.description
-        case .multi(let data):
-            data.description
-        case .essay(let data):
-            data.description
-        }
-    }
-
-    var isAutoJudgement: Bool {
-        switch self {
-        case .short(let data):
-            false
-        case .multi:
-            false
-        case .essay(let data):
-            data.isAutoJudgement ?? false
-        }
-    }
-
-    var correctAnswerText: String {
-        switch self {
-        case .short(let data):
-            data.answer
-        case .multi(let data):
-            data.correct_idx
-                .sorted()
-                .compactMap { index in
-                    guard data.answer.indices.contains(index) else { return nil }
-                    return data.answer[index]
-                }
-                .joined(separator: "、")
-        case .essay(let data):
-            data.answer
-                .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-                .joined(separator: "\n")
-        }
-    }
+/// Result of a trial run while creating a problem set. Not sent to the server.
+struct TrialResult: Hashable {
+    let correct: Int
+    let total: Int
+    let incorrectProblems: [IncorrectProblem]
 }
 
 @Observable
@@ -94,7 +29,12 @@ struct ProblemView: View {
         case textEditor
     }
 
-    var supaProblemSet: SupaProblemSet
+    private enum Source {
+        case review(SupaProblemSet)
+        case trial(problems: [SupaProblem], onFinish: (TrialResult) -> Void)
+    }
+
+    private let source: Source
 
     @FocusState private var focus: Focus?
     @State private var nowSolvePhase: SolvePhase = .solving
@@ -104,11 +44,25 @@ struct ProblemView: View {
     @State private var isSuccess = false
     @State private var correctCount = 0
     @State private var incorrectProblems: [IncorrectProblem] = []
+    @State private var results: [ProblemResult] = []
     @State private var isLoading = true
     @State private var isRepositoryErrorPresented = false
     @State private var repositoryErrorMessage = ""
 
     private let repository = SupaProblemRepository()
+
+    /// Solve a registered problem set (review).
+    init(supaProblemSet: SupaProblemSet, path: Binding<NavigationPath>) {
+        source = .review(supaProblemSet)
+        _path = path
+    }
+
+    /// Solve problems that are not saved yet (Phase10: trial run before registering).
+    /// The result is not counted as a review.
+    init(trialProblems: [SupaProblem], path: Binding<NavigationPath>, onFinish: @escaping (TrialResult) -> Void) {
+        source = .trial(problems: trialProblems, onFinish: onFinish)
+        _path = path
+    }
 
     private var currentProblem: SupaProblem? {
         guard problemViewModel.supaProblems.indices.contains(nowProblem) else {
@@ -269,7 +223,7 @@ struct ProblemView: View {
         .padding(.horizontal)
     }
 
-    private func multiChoiceView(_ data: MultiAnswerData) -> some View {
+    private func multiChoiceView(_ data: MultiData) -> some View {
         VStack(spacing: 10) {
             ForEach(data.answer.indices.filter {
                 !data.answer[$0].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -358,56 +312,18 @@ struct ProblemView: View {
         defer { isLoading = false }
 
         do {
-            let authenticatedUserID = try repository.authenticatedUserID()
-            guard supaProblemSet.user_id == authenticatedUserID else {
-                throw ProblemsRepositoryError.notAuthorized
+            let problems: [SupaProblem]
+            switch source {
+            case .review(let problemSet):
+                problems = try await repository.fetch(problem_set_id: problemSet.id)
+            case .trial(let trialProblems, _):
+                problems = trialProblems
             }
-            
-            print("自身のuser_idと対応したsupaProblemSetを取得できている")
-
-            let problems = try await repository.fetch(problem_set_id: supaProblemSet.id)
-            let decodedAnswers = try problems.map(decodeAnswer(for:))
+            problemViewModel.decodedAnswers = try problems.map(DecodedProblemAnswer.init(problem:))
             problemViewModel.supaProblems = problems
-            problemViewModel.decodedAnswers = decodedAnswers
         } catch {
             repositoryErrorMessage = error.localizedDescription
             isRepositoryErrorPresented = true
-        }
-    }
-
-    private func decodeAnswer(for problem: SupaProblem) throws -> DecodedProblemAnswer {
-        let decoder = JSONDecoder()
-
-        switch problem.problemType {
-        case "short":
-            let payload = try decoder.decode(
-                AnswerEnvelope<ShortAnswerData>.self,
-                from: problem.answer
-            )
-            guard payload.type == "short" else {
-                throw ProblemsRepositoryError.invalidProblemPayload(problem.id)
-            }
-            return .short(payload.data)
-        case "multi":
-            let payload = try decoder.decode(
-                AnswerEnvelope<MultiAnswerData>.self,
-                from: problem.answer
-            )
-            guard payload.type == "multi" else {
-                throw ProblemsRepositoryError.invalidProblemPayload(problem.id)
-            }
-            return .multi(payload.data)
-        case "essay":
-            let payload = try decoder.decode(
-                AnswerEnvelope<EssayAnswerData>.self,
-                from: problem.answer
-            )
-            guard payload.type == "essay" else {
-                throw ProblemsRepositoryError.invalidProblemPayload(problem.id)
-            }
-            return .essay(payload.data)
-        default:
-            throw ProblemsRepositoryError.invalidProblemPayload(problem.id)
         }
     }
 
@@ -462,6 +378,7 @@ struct ProblemView: View {
             problem.misscount += 1
         }
         problemViewModel.supaProblems[nowProblem] = problem
+        results.append(ProblemResult(problemId: problem.id, correct: isSuccess))
         if !isSuccess {
             incorrectProblems.append(
                 IncorrectProblem(
@@ -504,65 +421,27 @@ struct ProblemView: View {
     @MainActor
     private func finishSession() async {
         guard !problemViewModel.supaProblems.isEmpty else { return }
-        problemViewModel.isProgress = true
-        defer { problemViewModel.isProgress = false }
 
-        var updatedProblemSet = supaProblemSet
-        let shouldUpdateStatus = UserDefaults.standard.bool(forKey: "isUpdateStatus")
-
-        if shouldUpdateStatus {
-            do {
-                switch updatedProblemSet.phase {
-                case 0:
-                    updatedProblemSet.phase = 1
-                    updatedProblemSet.next = try nextReviewDate(after: 3)
-                case 1:
-                    updatedProblemSet.phase = 2
-                    updatedProblemSet.next = try nextReviewDate(after: 7)
-                case 2:
-                    updatedProblemSet.phase = 3
-                    updatedProblemSet.next = try nextReviewDate(after: 14)
-                case 3:
-                    updatedProblemSet.phase = 4
-                    updatedProblemSet.next = try nextReviewDate(after: 30)
-                case 4:
-                    updatedProblemSet.phase = 5
-                    updatedProblemSet.next = try nextReviewDate(after: 30)
-                case 5:
-                    updatedProblemSet.phase = 6
-                default:
-                    break
-                }
-            } catch {
-                repositoryErrorMessage = error.localizedDescription
-                isRepositoryErrorPresented = true
-                return
-            }
+        switch source {
+        case .trial(_, let onFinish):
+            onFinish(TrialResult(
+                correct: correctCount,
+                total: problemViewModel.supaProblems.count,
+                incorrectProblems: incorrectProblems
+            ))
+        case .review(let problemSet):
+            // The server advances phase / next only when the set is due (see api results.submit).
+            let countsAsReview = UserDefaults.standard.bool(forKey: "isUpdateStatus")
+            let resultViewData = ResultViewData(
+                problemSet: problemSet,
+                results: results,
+                countsAsReview: countsAsReview,
+                reviewCount: min(max(problemSet.phase + 1, 1), 5),
+                correct: correctCount,
+                incorrectProblems: incorrectProblems
+            )
+            path.append(resultViewData)
         }
-
-        updatedProblemSet.correctRate = correctCount * 100 / problemViewModel.supaProblems.count
-        let resultViewData = ResultViewData(
-            problemSet: updatedProblemSet,
-            problems: problemViewModel.supaProblems,
-            reviewCount: shouldUpdateStatus
-                ? min(max(updatedProblemSet.phase, 1), 5)
-                : min(max(supaProblemSet.phase + 1, 1), 5),
-            correct: correctCount,
-            incorrectProblems: incorrectProblems,
-            shouldScheduleNextReview: shouldUpdateStatus && updatedProblemSet.phase < 6
-        )
-        path.append(resultViewData)
-    }
-
-    private func nextReviewDate(after dayCount: Int) throws -> Date {
-        guard let date = Calendar.current.date(
-            byAdding: .day,
-            value: dayCount,
-            to: Date()
-        ) else {
-            throw ProblemsRepositoryError.dateRangeUnavailable
-        }
-        return date
     }
 
     private func submittedAnswer(for answer: DecodedProblemAnswer) -> String {

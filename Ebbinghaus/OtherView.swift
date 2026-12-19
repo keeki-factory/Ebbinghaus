@@ -78,6 +78,8 @@ struct OtherView: View {
                     ForEach(supaProblemSets) { supaProblemSet in
                         Button(action: {
                             if viewType == .haveToDo {
+                                // Overdue sets count as a review.
+                                UserDefaults.standard.set(true, forKey: "isUpdateStatus")
                                 path.append(supaProblemSet)
                             } else {
                                 problem = supaProblemSet
@@ -95,11 +97,11 @@ struct OtherView: View {
                             )
                         })
                         .contextMenu {
-                            Button(String(localized: "button.delete"), role: .destructive) {
-                                Task {
-                                    //                                await delete(card)
-                                }
-                            }
+                            ProblemSetContextMenu(
+                                onList: { path.append(ProblemSetRoute.list(supaProblemSet)) },
+                                onEdit: { path.append(ProblemSetRoute.edit(supaProblemSet)) },
+                                onDelete: { delete(supaProblemSet) }
+                            )
                         }
                     }
                 }
@@ -165,6 +167,22 @@ struct OtherView: View {
         } catch {
             repositoryErrorMessage = error.localizedDescription
             isRepositoryErrorPresented = true
+        }
+    }
+
+    private func delete(_ problemSet: SupaProblemSet) {
+        Task {
+            isLoading = true
+            defer { isLoading = false }
+            do {
+                try await repository.deleteProblemSet(problemSet: problemSet)
+                withAnimation {
+                    supaProblemSets.removeAll { $0.id == problemSet.id }
+                }
+            } catch {
+                repositoryErrorMessage = error.localizedDescription
+                isRepositoryErrorPresented = true
+            }
         }
     }
 
