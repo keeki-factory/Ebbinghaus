@@ -36,18 +36,18 @@ struct IncorrectProblem: Identifiable, Hashable {
 
 struct ResultViewData: Hashable {
     let problemSet: SupaProblemSet
-    let problems: [SupaProblem]
+    let results: [ProblemResult]
+    /// The user started from 今日の問題 / 期限切れ. The server still checks that the set is due.
+    let countsAsReview: Bool
     let reviewCount: Int
     let correct: Int
     let incorrectProblems: [IncorrectProblem]
-    let shouldScheduleNextReview: Bool
 
     var incorrect: Int { incorrectProblems.count }
     var accuracy: Int {
         let total = correct + incorrect
         return total == 0 ? 0 : correct * 100 / total
     }
-    var next: Date? { problemSet.phase >= 6 ? nil : problemSet.next }
 }
 
 struct TitleView: View {
@@ -141,6 +141,7 @@ struct ContentView: View {
     @State private var repositoryErrorMessage = ""
     @State private var supaProblemSet: [SupaProblemSet] = []
     @State private var isProgress = false
+    @State private var draft: ProblemSetDraft?
     private let repository = SupaProblemRepository()
     
     
@@ -182,21 +183,11 @@ struct ContentView: View {
 //                                                DemoCardView(setName: set.name)
                                             })
                                             .contextMenu {
-                                                Button(String(localized: "button.delete"), role: .destructive) {
-                                                    Task {
-                                                        do {
-                                                            isProgress = true
-                                                            defer {
-                                                                isProgress = false
-                                                            }
-                                                            try await repository.deleteProblemSet(problemSet: set)
-                                                            supaProblemSet = try await repository.fetchProblemSet(type: .today)
-                                                        } catch {
-                                                            repositoryErrorMessage = error.localizedDescription
-                                                            isRepositoryErrorPresented = true
-                                                        }
-                                                    }
-                                                }
+                                                ProblemSetContextMenu(
+                                                    onList: { path.append(ProblemSetRoute.list(set)) },
+                                                    onEdit: { path.append(ProblemSetRoute.edit(set)) },
+                                                    onDelete: { delete(set) }
+                                                )
                                             }
                                         }
                                     }
@@ -208,6 +199,10 @@ struct ContentView: View {
                             
                         }
                         
+                        if let draft {
+                            draftCard(draft)
+                        }
+
                         TitleView(text: String(localized: "home.others.title1"))
                         Button(action: {
                             let content = OtherViewType.willDo
@@ -230,6 +225,7 @@ struct ContentView: View {
                     Button("logout") {
                         Task {
                             do {
+                                await PushTokenStore.shared.unregister()
                                 try await SupabaseConfiguration.client?.auth.signOut()
                             } catch {
                                 repositoryErrorMessage = error.localizedDescription
@@ -245,14 +241,8 @@ struct ContentView: View {
                 }
             }
             .task {
-                do {
-                    isProgress = true
-                    defer {isProgress = false}
-                    supaProblemSet = try await repository.fetchProblemSet(type: .today)
-                } catch {
-                            repositoryErrorMessage = error.localizedDescription
-                            isRepositoryErrorPresented = true
-                }
+                await reload()
+                await PushTokenStore.shared.syncIfNeeded()
             }
             .background(
                 Color.blue.opacity(0.1)
@@ -292,57 +282,15 @@ struct ContentView: View {
             .onChange(of: scenePhase, {
                 if scenePhase == .active {
                     date = Date().timeIntervalSince1970
-                    Task {
-                        do {
-                            //                    await loadTodayProblemSets()
-                            isProgress = true
-                            defer {
-                                isProgress = false
-                            }
-                            supaProblemSet = try await repository.fetchProblemSet(type: .today)
-                        } catch {
-                                    repositoryErrorMessage = error.localizedDescription
-                                    isRepositoryErrorPresented = true
-                        }
-                    }
+                    Task { await reload() }
                 }
             })
             .onChange(of: path.count) { _, count in
                 guard count == 0 else { return }
-                Task {
-                    do {
-                        isProgress = true
-                        defer { isProgress = false }
-                        supaProblemSet = try await repository.fetchProblemSet(type: .today)
-                    } catch {
-                        repositoryErrorMessage = error.localizedDescription
-                        isRepositoryErrorPresented = true
-                    }
-                }
-            }
-            .task {
-                do {
-                    isProgress = true
-                    defer {
-                        isProgress = false
-                    }
-                    supaProblemSet = try await repository.fetchProblemSet(type: .today)
-                } catch {
-                            repositoryErrorMessage = error.localizedDescription
-                            isRepositoryErrorPresented = true
-                }
+                Task { await reload() }
             }
             .refreshable {
-                do {
-                    isProgress = true
-                    defer {
-                        isProgress = false
-                    }
-                    supaProblemSet = try await repository.fetchProblemSet(type: .today)
-                } catch {
-                            repositoryErrorMessage = error.localizedDescription
-                            isRepositoryErrorPresented = true
-                }
+                await reload()
             }
             .alert("処理できませんでした", isPresented: $isRepositoryErrorPresented) {
                 Button("OK") {}
@@ -351,7 +299,17 @@ struct ContentView: View {
             }
             .navigationDestination(for: SupaProblemSet.self) { set in
                 ProblemView(supaProblemSet: set, path: $path)
-                Text("ok")
+            }
+            .navigationDestination(for: ProblemSetRoute.self) { route in
+                switch route {
+                case .list(let set):
+                    ProblemSetListView(problemSet: set)
+                case .edit(let set):
+                    ProblemSetEditView(problemSet: set, path: $path)
+                }
+            }
+            .navigationDestination(for: DraftRoute.self) { _ in
+                AddProblemSetView(path: $path, pushedDate: Date(), resumeDraft: true)
             }
             .navigationDestination(for: ResultViewData.self) { resultViewData in
                 ResultView(path: $path, resultViewData: resultViewData)
@@ -365,6 +323,70 @@ struct ContentView: View {
         }
 
     }
+
+    @MainActor
+    private func reload() async {
+        draft = (try? repository.authenticatedUserID()).flatMap(ProblemSetDraftStore.load(for:))
+        isProgress = true
+        defer { isProgress = false }
+        do {
+            supaProblemSet = try await repository.fetchProblemSet(type: .today)
+        } catch {
+            repositoryErrorMessage = error.localizedDescription
+            isRepositoryErrorPresented = true
+        }
+    }
+
+    private func delete(_ set: SupaProblemSet) {
+        Task {
+            isProgress = true
+            defer { isProgress = false }
+            do {
+                try await repository.deleteProblemSet(problemSet: set)
+                supaProblemSet = try await repository.fetchProblemSet(type: .today)
+            } catch {
+                repositoryErrorMessage = error.localizedDescription
+                isRepositoryErrorPresented = true
+            }
+        }
+    }
+
+    private func draftCard(_ draft: ProblemSetDraft) -> some View {
+        VStack {
+            TitleView(text: "作成中の問題集", description: "前回の続きから問題の追加を再開できます。")
+            Button {
+                path.append(DraftRoute.resume)
+            } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "square.and.pencil")
+                        .font(.title2)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(draft.name.isEmpty ? "名前未設定" : draft.name)
+                            .font(.headline)
+                        Text("\(draft.problems.count)問 ・ 下書き")
+                            .font(.caption)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                }
+                .foregroundStyle(.white)
+                .padding(20)
+                .frame(width: 300)
+                .background(Color.indigo.gradient, in: RoundedRectangle(cornerRadius: 20))
+                .shadow(color: .black.opacity(0.25), radius: 5)
+            }
+            .contextMenu {
+                Button(String(localized: "button.delete"), role: .destructive) {
+                    ProblemSetDraftStore.clear()
+                    self.draft = nil
+                }
+            }
+        }
+    }
+}
+
+enum DraftRoute: Hashable {
+    case resume
 }
 
 //@MainActor
